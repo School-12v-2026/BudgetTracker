@@ -21,8 +21,10 @@ namespace PersonalBudgetTracker.Services
 
         public void Save(List<Expense> expenses)
         {
-            var lines = expenses.Select(e =>
-                $"{e.Id}|{e.Amount}|{e.Category}|{e.Date:yyyy-MM-dd}");
+            try
+            {
+                var lines = expenses.Select(e =>
+                    $"{e.Id}|{e.Amount}|{e.Category}|{e.Date:yyyy-MM-dd}");
 
                 File.WriteAllLines(filePath, lines);
                 Console.WriteLine($"Файлът е запазен!");
@@ -39,20 +41,29 @@ namespace PersonalBudgetTracker.Services
             {
                 Console.WriteLine($"Файлът не съществува. Ще бъде създаден при първо запазване.");
                 return new List<Expense>();
+            }
 
-            return File.ReadAllLines(FilePath)
-                .Select(line =>
-                {
-                    var p = line.Split('|');
-                    return new Expense
+            try
+            {
+                return File.ReadAllLines(filePath)
+                    .Select(line =>
                     {
-                        Id = int.Parse(p[0]),
-                        Amount = decimal.Parse(p[1]),
-                        Category = p[2],
-                        Date = DateTime.Parse(p[3])
-                    };
-                })
-                .ToList();
+                        var p = line.Split('|');
+                        return new Expense
+                        {
+                            Id = int.Parse(p[0]),
+                            Amount = decimal.Parse(p[1]),
+                            Category = p[2],
+                            Date = DateTime.Parse(p[3])
+                        };
+                    })
+                    .ToList();
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Грешка при зареждане: {ex.Message}");
+                return new List<Expense>();
+            }
         }
     }
 }
