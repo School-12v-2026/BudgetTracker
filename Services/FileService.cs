@@ -1,8 +1,8 @@
-﻿using System;
+﻿using PersonalBudgetTracker.Models;
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using PersonalBudgetTracker.Models;
 
 namespace PersonalBudgetTracker.Services
 {
@@ -10,13 +10,15 @@ namespace PersonalBudgetTracker.Services
     {
         private string filePath;
 
-        public FileService()
+        public FileService(string username)
         {
-            // Намиране на основната папка на проекта (едно ниво нагоре от bin/Debug)
-            string projectPath = Directory.GetParent(Directory.GetCurrentDirectory()).Parent.Parent.FullName;
-            filePath = Path.Combine(projectPath, "expenses.txt");
+            string projectPath = Directory
+                .GetParent(Directory.GetCurrentDirectory())
+                .Parent
+                .Parent
+                .FullName;
 
-            Console.WriteLine($"Файлът ще бъде в: {filePath}");
+            filePath = Path.Combine(projectPath, $"expenses_{username}.txt");
         }
 
         public void Save(List<Expense> expenses)
@@ -26,20 +28,12 @@ namespace PersonalBudgetTracker.Services
                 var lines = expenses.Select(e =>
                     $"{e.Id}|{e.Amount}|{e.Category}|{e.Date:yyyy-MM-dd}");
 
-                File.WriteAllLines(filePath, lines);
-                Console.WriteLine($"Файлът е запазен!");
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Грешка при запазване: {ex.Message}");
-            }
+            File.WriteAllLines(filePath, lines);
         }
 
         public List<Expense> Load()
         {
             if (!File.Exists(filePath))
-            {
-                Console.WriteLine($"Файлът не съществува. Ще бъде създаден при първо запазване.");
                 return new List<Expense>();
             }
 
@@ -47,6 +41,13 @@ namespace PersonalBudgetTracker.Services
             {
                 return File.ReadAllLines(filePath)
                     .Select(line =>
+
+            return File.ReadAllLines(filePath)
+                .Select(line =>
+                {
+                    var p = line.Split('|');
+                    return new Expense
+
                     {
                         var p = line.Split('|');
                         return new Expense
