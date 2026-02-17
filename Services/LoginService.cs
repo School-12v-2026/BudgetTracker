@@ -1,28 +1,28 @@
 ﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 
 namespace PersonalBudgetTracker.Services
 {
-    internal class LoginService
+    public class LoginService
     {
         public string Login()
         {
-            Console.Clear();
-            Console.WriteLine("=== LOGIN ===");
-            Console.Write("Въведи потребителско име: ");
+            Console.ForegroundColor = ConsoleColor.Cyan;
+            Console.WriteLine("════════ LOGIN ════════");
+            Console.ResetColor();
 
-            string username = Console.ReadLine();
-
-            while (string.IsNullOrWhiteSpace(username))
+            string username;
+            do
             {
-                Console.Write("Невалидно име. Опитай пак: ");
+                Console.Write("Потребителско име: ");
                 username = Console.ReadLine();
             }
+            while (string.IsNullOrWhiteSpace(username));
 
-            return username.Trim();
+            Console.ForegroundColor = ConsoleColor.Green;
+            Console.WriteLine($"Добре дошъл, {username}!");
+            Console.ResetColor();
+
+            return username;
         }
     }
 }
