@@ -27,35 +27,31 @@ namespace PersonalBudgetTracker.Services
             {
                 var lines = expenses.Select(e =>
                     $"{e.Id}|{e.Amount}|{e.Category}|{e.Date:yyyy-MM-dd}");
-
-            File.WriteAllLines(filePath, lines);
+                File.WriteAllLines(filePath, lines);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Грешка при запис: {ex.Message}");
+            }
         }
 
         public List<Expense> Load()
         {
             if (!File.Exists(filePath))
                 return new List<Expense>();
-            }
 
             try
             {
                 return File.ReadAllLines(filePath)
                     .Select(line =>
-
-            return File.ReadAllLines(filePath)
-                .Select(line =>
-                {
-                    var p = line.Split('|');
-                    return new Expense
-
                     {
-                        var p = line.Split('|');
+                        var parts = line.Split('|');
                         return new Expense
                         {
-                            Id = int.Parse(p[0]),
-                            Amount = decimal.Parse(p[1]),
-                            Category = p[2],
-                            Date = DateTime.Parse(p[3])
+                            Id = int.Parse(parts[0]),
+                            Amount = decimal.Parse(parts[1]),
+                            Category = parts[2],
+                            Date = DateTime.Parse(parts[3])
                         };
                     })
                     .ToList();
