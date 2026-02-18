@@ -12,5 +12,9 @@ namespace PersonalBudgetTracker.Models
         public decimal Amount { get; set; }
         public string Category { get; set; }
         public DateTime Date { get; set; }
+
+
+        public string Name { get; set; }          
+        public string Status { get; set; }
     }
 }

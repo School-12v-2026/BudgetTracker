@@ -26,7 +26,7 @@ namespace PersonalBudgetTracker.Services
             try
             {
                 var lines = expenses.Select(e =>
-                    $"{e.Id}|{e.Amount}|{e.Category}|{e.Date:yyyy-MM-dd}");
+                    $"{e.Id}|{e.Amount}|{e.Category}|{e.Date:yyyy-MM-dd}|{e.Name}|{e.Status}");
                 File.WriteAllLines(filePath, lines);
             }
             catch (Exception ex)
@@ -46,13 +46,33 @@ namespace PersonalBudgetTracker.Services
                     .Select(line =>
                     {
                         var parts = line.Split('|');
-                        return new Expense
+
+                        // Проверка за обратна съвместимост - ако файлът е стар (без Name и Status)
+                        if (parts.Length >= 6)
                         {
-                            Id = int.Parse(parts[0]),
-                            Amount = decimal.Parse(parts[1]),
-                            Category = parts[2],
-                            Date = DateTime.Parse(parts[3])
-                        };
+                            return new Expense
+                            {
+                                Id = int.Parse(parts[0]),
+                                Amount = decimal.Parse(parts[1]),
+                                Category = parts[2],
+                                Date = DateTime.Parse(parts[3]),
+                                Name = parts[4],
+                                Status = parts[5]
+                            };
+                        }
+                        else
+                        {
+                            // Стар формат - задаваме стойности по подразбиране
+                            return new Expense
+                            {
+                                Id = int.Parse(parts[0]),
+                                Amount = decimal.Parse(parts[1]),
+                                Category = parts[2],
+                                Date = DateTime.Parse(parts[3]),
+                                Name = "",  // Празно име за стари записи
+                                Status = "Paid"  // Статус по подразбиране
+                            };
+                        }
                     })
                     .ToList();
             }
@@ -63,4 +83,5 @@ namespace PersonalBudgetTracker.Services
             }
         }
     }
+    
 }

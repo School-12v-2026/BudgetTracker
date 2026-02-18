@@ -12,14 +12,17 @@ namespace PersonalBudgetTracker.Services
 
         public List<Expense> GetAll() => expenses;
 
-        public void AddExpense(decimal amount, string category, DateTime date)
+        // Актуализиран метод с Name и Status
+        public void AddExpense(decimal amount, string category, DateTime date, string name = "", string status = "Planned")
         {
             expenses.Add(new Expense
             {
                 Id = expenses.Count + 1,
                 Amount = amount,
                 Category = category,
-                Date = date
+                Date = date,
+                Name = name,
+                Status = status
             });
         }
 
@@ -42,6 +45,16 @@ namespace PersonalBudgetTracker.Services
         public void SetExpenses(List<Expense> loaded)
         {
             expenses = loaded;
+        }
+
+        // Нов метод за ъпдейт на статус
+        public bool UpdateStatus(int id, string newStatus)
+        {
+            var exp = expenses.FirstOrDefault(e => e.Id == id);
+            if (exp == null) return false;
+
+            exp.Status = newStatus;
+            return true;
         }
     }
 }
