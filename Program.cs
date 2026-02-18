@@ -13,6 +13,7 @@ namespace PersonalBudgetTracker
         private static FileService fileService;
         private static SortingService sortingService = new SortingService();
         private static StatisticsService statisticsService = new StatisticsService();
+        private static SearchService searchService = new SearchService(); // Ново
         private static string username;
 
         static void Main(string[] args)
@@ -20,7 +21,7 @@ namespace PersonalBudgetTracker
             Console.Title = "💰 Personal Budget Tracker";
             Console.ForegroundColor = ConsoleColor.Cyan;
             Console.WriteLine("\n╔══════════════════════════════════════════════════════════╗");
-            Console.WriteLine("║               💰 PERSONAL BUDGET TRACKER 💰              ║");
+            Console.WriteLine("║                PERSONAL BUDGET TRACKER                   ║");
             Console.WriteLine("╚══════════════════════════════════════════════════════════╝");
             Console.ResetColor();
 
@@ -37,7 +38,7 @@ namespace PersonalBudgetTracker
 
             // Show file path
             Console.ForegroundColor = ConsoleColor.DarkGray;
-            Console.WriteLine($"\n Файл: {Path.GetFullPath("expenses.txt")}");
+            Console.WriteLine($"\n Файл: {Path.Combine(Directory.GetParent(Directory.GetCurrentDirectory()).Parent.Parent.FullName, $"expenses_{username}.txt")}");
             Console.ResetColor();
 
             // Load data from file
@@ -68,15 +69,18 @@ namespace PersonalBudgetTracker
                         SortExpenses();
                         break;
                     case "5":
-                        ShowStatistics();
+                        SearchExpenses();  // Ново - търсене
                         break;
                     case "6":
+                        ShowStatistics();
+                        break;
+                    case "7":
                         SaveExpensesToFile();
                         Console.ForegroundColor = ConsoleColor.Green;
                         Console.WriteLine("\n Данните са запазени успешно!");
                         Console.ResetColor();
                         break;
-                    case "7":
+                    case "8":
                         SaveExpensesToFile();
                         Console.ForegroundColor = ConsoleColor.Green;
                         Console.WriteLine("\n Данните са запазени. До скоро!");
@@ -113,9 +117,10 @@ namespace PersonalBudgetTracker
             Console.WriteLine(" 2. Преглед на всички разходи");
             Console.WriteLine(" 3. Изтрий разход");
             Console.WriteLine(" 4. Сортирай разходи");
-            Console.WriteLine(" 5. Статистика");
-            Console.WriteLine(" 6. Запази данни във файл");
-            Console.WriteLine(" 7. Изход");
+            Console.WriteLine(" 5. Търсене");  // Ново
+            Console.WriteLine(" 6. Статистика");
+            Console.WriteLine(" 7. Запази данни във файл");
+            Console.WriteLine(" 8. Изход");
             Console.ResetColor();
 
             Console.Write("\n Избор: ");
@@ -132,6 +137,12 @@ namespace PersonalBudgetTracker
             try
             {
                 Console.ForegroundColor = ConsoleColor.White;
+                Console.Write(" Въведете име на разхода: ");
+                Console.ForegroundColor = ConsoleColor.Yellow;
+                string name = Console.ReadLine();
+                Console.ResetColor();
+
+                Console.ForegroundColor = ConsoleColor.White;
                 Console.Write(" Въведете сума: ");
                 Console.ForegroundColor = ConsoleColor.Yellow;
                 decimal amount = decimal.Parse(Console.ReadLine());
@@ -142,6 +153,15 @@ namespace PersonalBudgetTracker
                 Console.ForegroundColor = ConsoleColor.Yellow;
                 string category = Console.ReadLine();
                 Console.ResetColor();
+
+                Console.ForegroundColor = ConsoleColor.White;
+                Console.Write(" Въведете статус (Planned/Paid/Cancelled) [Enter за Planned]: ");
+                Console.ForegroundColor = ConsoleColor.Yellow;
+                string status = Console.ReadLine();
+                Console.ResetColor();
+
+                if (string.IsNullOrWhiteSpace(status))
+                    status = "Planned";
 
                 Console.ForegroundColor = ConsoleColor.White;
                 Console.Write(" Въведете дата (yyyy-MM-dd) или натиснете Enter за днешна дата: ");
@@ -159,7 +179,7 @@ namespace PersonalBudgetTracker
                     date = DateTime.Parse(dateInput);
                 }
 
-                expenseManager.AddExpense(amount, category, date);
+                expenseManager.AddExpense(amount, category, date, name, status);
 
                 Console.ForegroundColor = ConsoleColor.Green;
                 Console.WriteLine("\n Разходът е добавен успешно.");
@@ -184,9 +204,9 @@ namespace PersonalBudgetTracker
             var expenses = expenseManager.GetAll();
 
             Console.ForegroundColor = ConsoleColor.Blue;
-            Console.WriteLine("\n" + new string('═', 60));
+            Console.WriteLine("\n" + new string('═', 80));
             Console.WriteLine("  ВСИЧКИ РАЗХОДИ");
-            Console.WriteLine(new string('═', 60));
+            Console.WriteLine(new string('═', 80));
             Console.ResetColor();
 
             if (expenses.Count == 0)
@@ -198,30 +218,49 @@ namespace PersonalBudgetTracker
             }
 
             Console.ForegroundColor = ConsoleColor.Magenta;
-            Console.WriteLine($"{"ID",-5} {"Дата",-15} {"Категория",-20} {"Сума",-10}");
-            Console.WriteLine(new string('─', 60));
+            Console.WriteLine($"{"ID",-5} {"Име",-20} {"Дата",-12} {"Категория",-15} {"Статус",-12} {"Сума",-10}");
+            Console.WriteLine(new string('─', 80));
             Console.ResetColor();
 
             decimal total = 0;
             foreach (var expense in expenses)
             {
-                if (expense.Amount < 0)
-                    Console.ForegroundColor = ConsoleColor.Red;
-                else
-                    Console.ForegroundColor = ConsoleColor.White;
+                // Цвят според статуса
+                switch (expense.Status?.ToLower())
+                {
+                    case "planned":
+                        Console.ForegroundColor = ConsoleColor.Yellow;
+                        break;
+                    case "paid":
+                        Console.ForegroundColor = ConsoleColor.Green;
+                        break;
+                    case "cancelled":
+                        Console.ForegroundColor = ConsoleColor.Red;
+                        break;
+                    default:
+                        Console.ForegroundColor = ConsoleColor.White;
+                        break;
+                }
 
-                Console.WriteLine($"{expense.Id,-5} {expense.Date:yyyy-MM-dd,-15} {expense.Category,-20} {expense.Amount,-10:C2}");
+                Console.WriteLine($"{expense.Id,-5} {Truncate(expense.Name, 18),-20} {expense.Date:yyyy-MM-dd,-12} {Truncate(expense.Category, 13),-15} {expense.Status,-12} {expense.Amount,-10:C2}");
                 total += expense.Amount;
             }
 
             Console.ForegroundColor = ConsoleColor.Magenta;
-            Console.WriteLine(new string('─', 60));
+            Console.WriteLine(new string('─', 80));
             Console.ResetColor();
 
             Console.ForegroundColor = ConsoleColor.Cyan;
             Console.WriteLine($" Общ брой разходи: {expenses.Count}");
             Console.WriteLine($" Обща сума: {total:C2}");
             Console.ResetColor();
+        }
+
+        // Помощен метод за скъсяване на дълъг текст
+        static string Truncate(string value, int maxLength)
+        {
+            if (string.IsNullOrEmpty(value)) return value;
+            return value.Length <= maxLength ? value : value.Substring(0, maxLength - 3) + "...";
         }
 
         static bool DeleteExpense()
@@ -290,6 +329,8 @@ namespace PersonalBudgetTracker
             Console.WriteLine(" 1. По сума (възходящо)");
             Console.WriteLine(" 2. По дата (възходящо)");
             Console.WriteLine(" 3. По категория (азбучно)");
+            Console.WriteLine(" 4. По име (азбучно)"); // Ново
+            Console.WriteLine(" 5. По статус"); // Ново
             Console.WriteLine(new string('─', 30));
             Console.ResetColor();
 
@@ -314,6 +355,14 @@ namespace PersonalBudgetTracker
                     sortedExpenses = sortingService.SortByCategory(expenseManager.GetAll());
                     sortType = " Сортирано по категория:";
                     break;
+                case "4":
+                    sortedExpenses = expenseManager.GetAll().OrderBy(e => e.Name).ToList();
+                    sortType = " Сортирано по име:";
+                    break;
+                case "5":
+                    sortedExpenses = expenseManager.GetAll().OrderBy(e => e.Status).ToList();
+                    sortType = " Сортирано по статус:";
+                    break;
                 default:
                     Console.ForegroundColor = ConsoleColor.Red;
                     Console.WriteLine(" Невалиден избор.");
@@ -323,21 +372,168 @@ namespace PersonalBudgetTracker
 
             Console.ForegroundColor = ConsoleColor.Green;
             Console.WriteLine(sortType);
-            Console.WriteLine(new string('─', 60));
+            Console.WriteLine(new string('─', 80));
             Console.ResetColor();
 
             Console.ForegroundColor = ConsoleColor.Magenta;
-            Console.WriteLine($"{"ID",-5} {"Дата",-15} {"Категория",-20} {"Сума",-10}");
-            Console.WriteLine(new string('─', 60));
+            Console.WriteLine($"{"ID",-5} {"Име",-20} {"Дата",-12} {"Категория",-15} {"Статус",-12} {"Сума",-10}");
+            Console.WriteLine(new string('─', 80));
             Console.ResetColor();
 
             foreach (var expense in sortedExpenses)
             {
-                Console.WriteLine($"{expense.Id,-5} {expense.Date:yyyy-MM-dd,-15} {expense.Category,-20} {expense.Amount,-10:C2}");
+                Console.WriteLine($"{expense.Id,-5} {Truncate(expense.Name, 18),-20} {expense.Date:yyyy-MM-dd,-12} {Truncate(expense.Category, 13),-15} {expense.Status,-12} {expense.Amount,-10:C2}");
             }
 
             Console.ForegroundColor = ConsoleColor.Magenta;
-            Console.WriteLine(new string('─', 60));
+            Console.WriteLine(new string('─', 80));
+            Console.ResetColor();
+        }
+
+        // НОВ МЕТОД - Търсене на разходи
+        static void SearchExpenses()
+        {
+            var expenses = expenseManager.GetAll();
+
+            if (expenses.Count == 0)
+            {
+                Console.ForegroundColor = ConsoleColor.Yellow;
+                Console.WriteLine("\n Няма разходи за търсене.");
+                Console.ResetColor();
+                return;
+            }
+
+            Console.ForegroundColor = ConsoleColor.Blue;
+            Console.WriteLine("\n" + new string('═', 50));
+            Console.WriteLine(" ТЪРСЕНЕ НА РАЗХОДИ");
+            Console.WriteLine(new string('═', 50));
+            Console.ResetColor();
+
+            Console.ForegroundColor = ConsoleColor.Cyan;
+            Console.WriteLine(" 1. Търсене по име");
+            Console.WriteLine(" 2. Търсене по статус");
+            Console.WriteLine(" 3. Комбинирано търсене (име + статус)");
+            Console.WriteLine(" 4. Покажи всички статуси");
+            Console.WriteLine(new string('─', 30));
+            Console.ResetColor();
+
+            Console.Write(" Изберете вид търсене: ");
+            string choice = Console.ReadLine();
+            Console.WriteLine();
+
+            List<Expense> results = new List<Expense>();
+
+            switch (choice)
+            {
+                case "1": // Търсене по име
+                    Console.ForegroundColor = ConsoleColor.White;
+                    Console.Write(" Въведете име за търсене: ");
+                    Console.ForegroundColor = ConsoleColor.Yellow;
+                    string searchName = Console.ReadLine();
+                    Console.ResetColor();
+
+                    results = searchService.SearchByName(expenses, searchName);
+                    DisplaySearchResults(results, $"Резултати от търсене по име: \"{searchName}\"");
+                    break;
+
+                case "2": // Търсене по статус
+                    Console.ForegroundColor = ConsoleColor.White;
+                    Console.Write(" Въведете статус (Planned/Paid/Cancelled): ");
+                    Console.ForegroundColor = ConsoleColor.Yellow;
+                    string searchStatus = Console.ReadLine();
+                    Console.ResetColor();
+
+                    results = searchService.SearchByStatus(expenses, searchStatus);
+                    DisplaySearchResults(results, $"Резултати от търсене по статус: \"{searchStatus}\"");
+                    break;
+
+                case "3": // Комбинирано търсене
+                    Console.ForegroundColor = ConsoleColor.White;
+                    Console.Write(" Въведете име (или Enter за пропускане): ");
+                    Console.ForegroundColor = ConsoleColor.Yellow;
+                    string nameFilter = Console.ReadLine();
+                    Console.ResetColor();
+
+                    Console.ForegroundColor = ConsoleColor.White;
+                    Console.Write(" Въведете статус (или Enter за пропускане): ");
+                    Console.ForegroundColor = ConsoleColor.Yellow;
+                    string statusFilter = Console.ReadLine();
+                    Console.ResetColor();
+
+                    results = searchService.SearchByNameAndStatus(expenses, nameFilter, statusFilter);
+                    DisplaySearchResults(results, "Резултати от комбинирано търсене:");
+                    break;
+
+                case "4": // Покажи всички статуси
+                    Console.ForegroundColor = ConsoleColor.Green;
+                    Console.WriteLine("\n Валидни статуси:");
+                    foreach (var status in searchService.GetValidStatuses())
+                    {
+                        Console.WriteLine($" • {status}");
+                    }
+                    Console.ResetColor();
+                    break;
+
+                default:
+                    Console.ForegroundColor = ConsoleColor.Red;
+                    Console.WriteLine(" Невалиден избор.");
+                    Console.ResetColor();
+                    break;
+            }
+        }
+
+        // Помощен метод за визуализиране на резултатите от търсенето
+        static void DisplaySearchResults(List<Expense> results, string title)
+        {
+            Console.ForegroundColor = ConsoleColor.Green;
+            Console.WriteLine($"\n{title}");
+            Console.WriteLine(new string('─', 80));
+            Console.ResetColor();
+
+            if (results.Count == 0)
+            {
+                Console.ForegroundColor = ConsoleColor.Yellow;
+                Console.WriteLine(" Няма намерени резултати.");
+                Console.ResetColor();
+                return;
+            }
+
+            Console.ForegroundColor = ConsoleColor.Magenta;
+            Console.WriteLine($"{"ID",-5} {"Име",-20} {"Дата",-12} {"Категория",-15} {"Статус",-12} {"Сума",-10}");
+            Console.WriteLine(new string('─', 80));
+            Console.ResetColor();
+
+            decimal total = 0;
+            foreach (var expense in results)
+            {
+                // Цвят според статуса
+                switch (expense.Status?.ToLower())
+                {
+                    case "planned":
+                        Console.ForegroundColor = ConsoleColor.Yellow;
+                        break;
+                    case "paid":
+                        Console.ForegroundColor = ConsoleColor.Green;
+                        break;
+                    case "cancelled":
+                        Console.ForegroundColor = ConsoleColor.Red;
+                        break;
+                    default:
+                        Console.ForegroundColor = ConsoleColor.White;
+                        break;
+                }
+
+                Console.WriteLine($"{expense.Id,-5} {Truncate(expense.Name, 18),-20} {expense.Date:yyyy-MM-dd,-12} {Truncate(expense.Category, 13),-15} {expense.Status,-12} {expense.Amount,-10:C2}");
+                total += expense.Amount;
+            }
+
+            Console.ForegroundColor = ConsoleColor.Magenta;
+            Console.WriteLine(new string('─', 80));
+            Console.ResetColor();
+
+            Console.ForegroundColor = ConsoleColor.Cyan;
+            Console.WriteLine($" Намерени: {results.Count} разхода");
+            Console.WriteLine($" Обща сума: {total:C2}");
             Console.ResetColor();
         }
 
@@ -376,7 +572,21 @@ namespace PersonalBudgetTracker
                 Console.ResetColor();
             }
 
+            // Статистика по статус (НОВО)
             Console.ForegroundColor = ConsoleColor.Magenta;
+            Console.WriteLine("\n Разходи по статус:");
+            Console.WriteLine(new string('─', 35));
+
+            var byStatus = expenses
+                .GroupBy(e => e.Status ?? "Unknown")
+                .ToDictionary(g => g.Key, g => new { Count = g.Count(), Total = g.Sum(e => e.Amount) });
+
+            foreach (var status in byStatus)
+            {
+                Console.WriteLine($" {status.Key,-12}: {status.Value.Count} бр. / {status.Value.Total,10:C2}");
+            }
+            Console.WriteLine(new string('─', 35));
+
             Console.WriteLine("\n Разходи по категории:");
             Console.WriteLine(new string('─', 35));
             Console.WriteLine($"{"Категория",-20} {"Обща сума",-15}");
@@ -430,7 +640,7 @@ namespace PersonalBudgetTracker
 
                 Console.ForegroundColor = ConsoleColor.Green;
                 Console.WriteLine($"\n Файлът е запазен успешно!");
-                Console.WriteLine($" Местоположение: {Path.GetFullPath("expenses.txt")}");
+                Console.WriteLine($" Местоположение: {Path.Combine(Directory.GetParent(Directory.GetCurrentDirectory()).Parent.Parent.FullName, $"expenses_{username}.txt")}");
                 Console.WriteLine($" Брой записи: {expenseManager.GetAll().Count}");
                 Console.ResetColor();
             }

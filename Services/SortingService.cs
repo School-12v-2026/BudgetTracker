@@ -15,5 +15,12 @@ namespace PersonalBudgetTracker.Services
 
         public List<Expense> SortByCategory(List<Expense> expenses)
             => expenses.OrderBy(e => e.Category).ToList();
+
+
+        public List<Expense> SortByName(List<Expense> expenses)
+           => expenses.OrderBy(e => e.Name).ToList();
+
+        public List<Expense> SortByStatus(List<Expense> expenses)
+            => expenses.OrderBy(e => e.Status).ToList();
     }
 }
